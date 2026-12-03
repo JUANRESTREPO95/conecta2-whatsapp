@@ -264,12 +264,18 @@ const normalizarTelefono = (telefono) => {
   return digitos;
 };
 
-const mensajePara = (pedido) =>
-  String(config.mensaje || "")
+const mensajePara = (pedido) => {
+  const nombre = String(
+    pedido.cliente_nombre || pedido.nombre || "cliente"
+  );
+  const plantilla =
+    String(pedido.mensaje || "").trim() || String(config.mensaje || "");
+  return plantilla
     .split("{nombre}")
-    .join(String(pedido.nombre || "cliente"))
+    .join(nombre)
     .split("{numero}")
     .join(String(pedido.numero || ""));
+};
 
 const marcarPanel = async (id, estado, error = "") => {
   const base = String(config.panel_url || "").replace(/\/+$/, "");
@@ -333,7 +339,9 @@ const sincronizarPedidos = async () => {
           mensajePara(pedido)
         );
         await marcarPanel(pedido.id, "enviado");
-        anotar(`Mensaje enviado a ${pedido.nombre || pedido.numero}.`);
+        anotar(`Mensaje enviado a ${
+          pedido.cliente_nombre || pedido.nombre || pedido.numero
+        }.`);
       } catch (e) {
         await marcarPanel(pedido.id, "error", String(e.message || e).slice(0, 300));
         anotar(`Error enviando ${pedido.numero || pedido.id}: ${e.message}`);
