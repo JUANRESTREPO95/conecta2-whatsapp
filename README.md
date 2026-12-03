@@ -85,3 +85,14 @@ puerto **8080**, volumen persistente en **/data** y variable
 ## Nota
 
 El puente se apoya en el proyecto abierto `@whiskeysockets/baileys`.
+
+## Branding
+
+El color por defecto es azul (`#1e40af`). Al guardar la URL del panel, la app
+lee `/login` de ese panel y toma automáticamente:
+
+- el color principal (`--primario`),
+- el logo,
+- el nombre de la empresa.
+
+Así cada instalación queda con la identidad visual de su empresa.

@@ -49,8 +49,26 @@ const pintarEstado = (datos) => {
   if (logs) logs.textContent = (datos.logs || []).join("\n");
 };
 
+const aplicarMarca = (cfg) => {
+  if (cfg.color) {
+    document.documentElement.style.setProperty("--rosa", cfg.color);
+  }
+  const nombre = document.getElementById("brand-name");
+  if (nombre && cfg.empresa) nombre.textContent = cfg.empresa;
+  const logo = document.getElementById("brand-logo");
+  if (logo) {
+    if (cfg.logo) {
+      logo.src = cfg.logo;
+      logo.hidden = false;
+    } else {
+      logo.hidden = true;
+    }
+  }
+};
+
 const cargarConfig = (datos) => {
   const cfg = datos.config || {};
+  aplicarMarca(cfg);
   $("panel-url").value = cfg.panel_url || "";
   $("mensaje").value = cfg.mensaje || "";
   $("prefijo").value = cfg.prefijo || "57";

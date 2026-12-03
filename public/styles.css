@@ -2,7 +2,7 @@
   --fondo: #f6f3f4;
   --texto: #241a1e;
   --suave: #6f6066;
-  --rosa: #d44d89;
+  --rosa: #1e40af;
   --borde: #e7d9df;
   --blanco: #ffffff;
   --ok: #15803d;
@@ -114,3 +114,6 @@ button:disabled { opacity: 0.5; cursor: wait; }
 }
 .login-caja h1 { margin-top: 0.5rem; }
 code { background: #f3e9ee; padding: 0.05rem 0.3rem; border-radius: 4px; }
+
+.marca { display: flex; align-items: center; gap: 0.5rem; }
+.marca img { height: 32px; width: auto; max-width: 120px; object-fit: contain; }

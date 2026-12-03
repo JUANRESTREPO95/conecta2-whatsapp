@@ -44,6 +44,9 @@ const CONFIG_DEFECTO = {
     "agentes se pondrá en contacto contigo.",
   prefijo: "57",
   habilitado: true,
+  color: "#1e40af",
+  logo: "",
+  empresa: "",
 };
 
 const leerConfig = () => {
@@ -116,6 +119,46 @@ const anotar = (texto) => {
   estadoPuente.logs.push(linea);
   if (estadoPuente.logs.length > 120) estadoPuente.logs.splice(0, 20);
   console.log(linea);
+};
+
+const COLOR_DEFECTO = "#1e40af";
+
+const actualizarBranding = async () => {
+  const base = String(config.panel_url || "").replace(/\/+$/, "");
+  if (!base) return;
+  try {
+    const respuesta = await fetch(`${base}/login`, {
+      headers: { "User-Agent": "Conecta2WhatsApp/1.0" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!respuesta.ok) return;
+    const html = await respuesta.text();
+    const color = (html.match(/--primario:\s*(#[0-9a-fA-F]{6})/) || [])[1];
+    const relativo =
+      (html.match(/class="login-logo"[^>]*src="([^"]+)"/) || [])[1] || "";
+    const titulo =
+      (html.match(/<title>([^<]*)<\/title>/) || [])[1] || "";
+    let logo = "";
+    if (relativo) {
+      try {
+        logo = new URL(relativo, `${base}/`).href;
+      } catch (_) {}
+    }
+    const empresa = titulo
+      .replace(/\s+[—–-]\s+Conecta2.*$/i, "")
+      .trim();
+    config.color = color || COLOR_DEFECTO;
+    config.logo = logo;
+    config.empresa = empresa;
+    guardarConfig(config);
+    anotar(
+      `Empresa del panel: ${empresa || "(sin nombre)"} · ${
+        color || COLOR_DEFECTO
+      }`
+    );
+  } catch (_) {
+    anotar("No pude leer el nombre/color del panel; se usa el azul por defecto.");
+  }
 };
 
 const detenerPuente = () =>
@@ -422,11 +465,22 @@ app.get("/api/estado", protegido, (req, res) => {
       prefijo: config.prefijo,
       habilitado: config.habilitado,
       tiene_token: Boolean(config.panel_token),
+      color: config.color || COLOR_DEFECTO,
+      logo: config.logo || "",
+      empresa: config.empresa || "",
     },
   });
 });
 
-app.post("/api/config", protegido, (req, res) => {
+app.get("/api/branding", (req, res) => {
+  res.json({
+    color: config.color || COLOR_DEFECTO,
+    logo: config.logo || "",
+    empresa: config.empresa || "",
+  });
+});
+
+app.post("/api/config", protegido, async (req, res) => {
   const cuerpo = req.body || {};
   if (typeof cuerpo.panel_url === "string") {
     try {
@@ -453,6 +507,7 @@ app.post("/api/config", protegido, (req, res) => {
       cuerpo.habilitado === "1" ||
       cuerpo.habilitado === "true";
   }
+  await actualizarBranding();
   guardarConfig(config);
   sincronizarPedidos().catch(() => {});
   res.json({ ok: true });
@@ -495,6 +550,7 @@ app.post("/api/sincronizar", protegido, async (req, res) => {
 });
 
 iniciarPuente().catch((e) => anotar(`No pude iniciar el puente: ${e.message}`));
+if (config.panel_url) actualizarBranding().catch(() => {});
 
 const servidor = http.createServer(app);
 servidor.listen(PUERTO, "0.0.0.0", () => {
