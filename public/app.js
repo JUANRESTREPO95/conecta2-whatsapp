@@ -46,7 +46,19 @@ const pintarEstado = (datos) => {
       qrCaja.hidden = true;
     }
   }
-  if (logs) logs.textContent = (datos.logs || []).join("\n");
+  if (logs) {
+    const lineas = [...(datos.logs || [])];
+    if ((datos.errores || []).length) {
+      lineas.push("", "Errores recientes:");
+      for (const error of datos.errores) {
+        const hora = new Date(error.fecha).toLocaleString("es-CO");
+        lineas.push(
+          `${hora} · ${error.pedido || "prueba"} · ${error.mensaje}`
+        );
+      }
+    }
+    logs.textContent = lineas.join("\n");
+  }
 };
 
 const aplicarMarca = (cfg) => {

@@ -113,6 +113,16 @@ const estadoPuente = {
 let procesoPuente = null;
 let reinicio = null;
 let desvinculando = false;
+const erroresRecientes = [];
+
+const registrarError = (mensaje, pedido = null) => {
+  erroresRecientes.unshift({
+    fecha: new Date().toISOString(),
+    pedido: String((pedido && (pedido.numero || pedido.id)) || ""),
+    mensaje: String(mensaje || "").slice(0, 300),
+  });
+  if (erroresRecientes.length > 20) erroresRecientes.length = 20;
+};
 
 const anotar = (texto) => {
   const linea = `[${new Date().toLocaleString("es-CO")}] ${texto}`;
@@ -260,9 +270,18 @@ const iniciarPuente = async () => {
     resto = lineas.pop() || "";
     lineas.forEach((linea) => procesarLinea(linea));
   });
-  proceso.stderr.on("data", (trozo) =>
-    anotar(trozo.toString().trim().slice(0, 300))
-  );
+  proceso.stderr.on("data", (trozo) => {
+    const lineas = trozo.toString().split(/\r?\n/);
+    for (const cruda of lineas) {
+      const linea = String(cruda || "");
+      if (!linea.trim()) continue;
+      // Baileys imprime objetos de sesión completos en stderr; esas líneas
+      // vienen indentadas y tapaban los errores reales del panel.
+      if (/^\s/.test(linea)) continue;
+      if (/^(Closing session|_chains|registrationId|currentRatchet|indexInfo)/.test(linea)) continue;
+      anotar(linea.trim().slice(0, 300));
+    }
+  });
   proceso.once("exit", () => {
     if (procesoPuente === proceso) procesoPuente = null;
     estadoPuente.estado = "desconectado";
@@ -386,10 +405,16 @@ const sincronizarPedidos = async () => {
           pedido.cliente_nombre || pedido.nombre || pedido.numero
         }.`);
       } catch (e) {
-        await marcarPanel(pedido.id, "error", String(e.message || e).slice(0, 300));
-        anotar(`Error enviando ${pedido.numero || pedido.id}: ${e.message}`);
+        const detalle = String(e.message || e).slice(0, 300);
+        await marcarPanel(pedido.id, "error", detalle);
+        registrarError(detalle, pedido);
+        anotar(`Error enviando ${pedido.numero || pedido.id}: ${detalle}`);
       }
     }
+  } catch (e) {
+    const detalle = String(e.message || e).slice(0, 300);
+    registrarError(`No pude consultar pedidos web: ${detalle}`);
+    anotar(`No pude consultar pedidos web: ${detalle}`);
   } finally {
     sincronizando = false;
   }
@@ -459,6 +484,7 @@ app.get("/api/estado", protegido, (req, res) => {
     qr: estadoPuente.qrImagen,
     usuario: estadoPuente.usuario,
     logs: estadoPuente.logs.slice(-30),
+    errores: erroresRecientes,
     config: {
       panel_url: config.panel_url,
       mensaje: config.mensaje,
