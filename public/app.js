@@ -157,6 +157,29 @@ $("sincronizar").addEventListener("click", async () => {
   }
 });
 
+$("reintentar-errores").addEventListener("click", async () => {
+  const boton = $("reintentar-errores");
+  boton.disabled = true;
+  if (guardado) guardado.textContent = "Reintentando avisos…";
+  try {
+    const respuesta = await api("/api/reintentar-errores", {
+      method: "POST",
+    });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok || !datos.ok) {
+      throw new Error(datos.error || "No se pudo reintentar.");
+    }
+    if (guardado) {
+      guardado.textContent =
+        `${datos.reiniciados || 0} aviso(s) puestos en cola otra vez.`;
+    }
+  } catch (e) {
+    if (guardado) guardado.textContent = String(e.message || e);
+  } finally {
+    boton.disabled = false;
+  }
+});
+
 $("probar").addEventListener("click", async () => {
   const boton = $("probar");
   const telefono = $("probar-telefono").value.trim();

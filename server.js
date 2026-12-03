@@ -410,7 +410,9 @@ const sincronizarPedidos = async () => {
     const pedidos = Array.isArray(datos.pedidos) ? datos.pedidos : [];
     anotarChequeo(`ok: ${pedidos.length} pedido(s)`);
     for (const pedido of pedidos.slice(0, 10)) {
-      const telefono = normalizarTelefono(pedido.telefono);
+      const telefono = normalizarTelefono(
+        pedido.web_telefono || pedido.telefono
+      );
       if (!telefono) {
         await marcarPanel(pedido.id, "error", "Teléfono vacío o inválido");
         continue;
@@ -637,6 +639,42 @@ app.post("/api/probar", protegido, async (req, res) => {
 app.post("/api/sincronizar", protegido, async (req, res) => {
   await sincronizarPedidos().catch(() => {});
   res.json({ ok: true });
+});
+
+app.post("/api/reintentar-errores", protegido, async (req, res) => {
+  const base = String(config.panel_url || "").replace(/\/+$/, "");
+  if (!base || !config.panel_token) {
+    res.status(400).json({ error: "Falta la URL del panel o el token." });
+    return;
+  }
+  try {
+    const respuesta = await fetch(`${base}/api/web/whatsapp-errores`, {
+      headers: {
+        Authorization: `Bearer ${config.panel_token}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(20000),
+    });
+    const datos = await respuesta.json().catch(() => ({}));
+    const pedidos = Array.isArray(datos.pedidos) ? datos.pedidos : [];
+    let reiniciados = 0;
+    for (const pedido of pedidos) {
+      const reinicio = await fetch(`${base}/api/web/whatsapp-estado`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.panel_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ id: pedido.id, estado: "pendiente" }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (reinicio.ok) reiniciados += 1;
+    }
+    await sincronizarPedidos().catch(() => {});
+    res.json({ ok: true, reiniciados });
+  } catch (e) {
+    res.status(500).json({ error: String(e.message || e) });
+  }
 });
 
 iniciarPuente().catch((e) => anotar(`No pude iniciar el puente: ${e.message}`));
