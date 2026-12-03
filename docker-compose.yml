@@ -1,0 +1,13 @@
+services:
+  whatsapp:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      WH_PASSWORD: "cambiar123"
+    volumes:
+      - whatsapp-datos:/data
+
+volumes:
+  whatsapp-datos:

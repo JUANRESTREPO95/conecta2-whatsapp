@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhatsApp — Conecta2</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="marca">Conecta2 <span>WhatsApp</span></div>
+    <a class="salir" href="/logout">Salir</a>
+  </header>
+
+  <main class="contenedor">
+    <section class="tarjeta estado">
+      <div>
+        <h1>WhatsApp</h1>
+        <p class="sub" id="estado-texto">Cargando…</p>
+      </div>
+      <span class="pill" id="estado-pill">—</span>
+    </section>
+
+    <section class="tarjeta" id="qr-caja" hidden>
+      <h2>Vincular WhatsApp</h2>
+      <p class="sub">Abre WhatsApp en el teléfono del negocio, entra a
+        <strong>Dispositivos vinculados</strong> y escanea este código.</p>
+      <img id="qr-imagen" alt="Código QR de WhatsApp" width="320" height="320">
+    </section>
+
+    <section class="tarjeta">
+      <h2>Pedidos web</h2>
+      <form id="config-form" class="form">
+        <label for="panel-url">URL del panel</label>
+        <input id="panel-url" name="panel_url" type="url" required
+               placeholder="https://panel.barujcosmetics.com">
+
+        <label for="panel-token">Token del panel</label>
+        <input id="panel-token" name="panel_token" type="password"
+               autocomplete="off" placeholder="Dejar vacío para conservar el actual">
+        <p class="sub" id="token-ayuda"></p>
+
+        <label for="mensaje">Mensaje que recibe el cliente</label>
+        <textarea id="mensaje" name="mensaje" rows="5" maxlength="1000"></textarea>
+        <p class="sub">Variables disponibles: <code>{nombre}</code> y
+          <code>{numero}</code>.</p>
+
+        <div class="fila">
+          <label class="check">
+            <input id="habilitado" name="habilitado" type="checkbox">
+            Enviar mensajes automáticamente
+          </label>
+          <label for="prefijo">Prefijo del país</label>
+          <input id="prefijo" name="prefijo" type="text" inputmode="numeric"
+                 maxlength="4" value="57">
+        </div>
+
+        <div class="botones">
+          <button class="principal" type="submit">Guardar configuración</button>
+          <button type="button" id="sincronizar">Sincronizar ahora</button>
+        </div>
+        <p class="sub" id="guardado" role="status"></p>
+      </form>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Probar el puente</h2>
+      <div class="fila">
+        <input id="probar-telefono" type="tel" placeholder="Teléfono con WhatsApp">
+        <button type="button" id="probar">Enviar prueba</button>
+      </div>
+      <p class="sub" id="probar-estado" role="status"></p>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Estado del puente</h2>
+      <div class="botones">
+        <button type="button" id="reiniciar">Reiniciar conexión</button>
+        <button type="button" class="rojo" id="desvincular">Desvincular WhatsApp</button>
+      </div>
+      <pre id="logs" class="logs"></pre>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
