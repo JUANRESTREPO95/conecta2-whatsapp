@@ -131,6 +131,17 @@ const anotar = (texto) => {
   console.log(linea);
 };
 
+// Baileys volca objetos de sesión completos al reiniciar el socket. Esas
+// líneas tapaban los errores reales en el panel y en los logs del contenedor.
+const ruidoBaileys = (linea) => {
+  const cruda = String(linea || "");
+  if (!cruda.trim()) return true;
+  if (/^\s/.test(cruda)) return true;
+  return /^(Closing session|_chains|registrationId|currentRatchet|ephemeralKeyPair|privKey|pubKey|lastRemoteEphemeralKey|previousCounter|rootKey|indexInfo|baseKey|baseKeyType|closed|used|created|remoteIdentityKey|signedKeyId|preKeyId|pendingPreKey|chainKey|messageKeys|},?$|}$|\]$|'[^']{16,}':)/.test(
+    cruda.trim()
+  );
+};
+
 const COLOR_DEFECTO = "#1e40af";
 
 const actualizarBranding = async () => {
@@ -189,6 +200,7 @@ const detenerPuente = () =>
   });
 
 const procesarLinea = async (linea) => {
+  if (ruidoBaileys(linea)) return;
   const texto = String(linea || "").trim();
   if (!texto) return;
   let evento = null;
@@ -272,14 +284,9 @@ const iniciarPuente = async () => {
   });
   proceso.stderr.on("data", (trozo) => {
     const lineas = trozo.toString().split(/\r?\n/);
-    for (const cruda of lineas) {
-      const linea = String(cruda || "");
-      if (!linea.trim()) continue;
-      // Baileys imprime objetos de sesión completos en stderr; esas líneas
-      // vienen indentadas y tapaban los errores reales del panel.
-      if (/^\s/.test(linea)) continue;
-      if (/^(Closing session|_chains|registrationId|currentRatchet|indexInfo)/.test(linea)) continue;
-      anotar(linea.trim().slice(0, 300));
+    for (const linea of lineas) {
+      if (ruidoBaileys(linea)) continue;
+      anotar(String(linea).trim().slice(0, 300));
     }
   });
   proceso.once("exit", () => {
