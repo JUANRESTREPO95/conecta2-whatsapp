@@ -472,6 +472,10 @@ app.get("/api/estado", protegido, (req, res) => {
   });
 });
 
+app.get("/health", (req, res) => {
+  res.type("text/plain").send("ok");
+});
+
 app.get("/api/branding", (req, res) => {
   res.json({
     color: config.color || COLOR_DEFECTO,
