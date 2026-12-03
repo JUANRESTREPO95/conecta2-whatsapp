@@ -356,14 +356,31 @@ const marcarPanel = async (id, estado, error = "") => {
 };
 
 let sincronizando = false;
+const ultimoChequeo = { fecha: null, motivo: "todavía no corre" };
+const anotarChequeo = (motivo) => {
+  ultimoChequeo.fecha = new Date().toISOString();
+  ultimoChequeo.motivo = motivo;
+};
+
 const sincronizarPedidos = async () => {
-  if (
-    sincronizando ||
-    !config.habilitado ||
-    !config.panel_url ||
-    !config.panel_token ||
-    estadoPuente.estado !== "conectado"
-  ) {
+  if (sincronizando) {
+    anotarChequeo("ya hay una sincronización en curso");
+    return;
+  }
+  if (!config.habilitado) {
+    anotarChequeo("envío automático desactivado");
+    return;
+  }
+  if (!config.panel_url) {
+    anotarChequeo("falta la URL del panel");
+    return;
+  }
+  if (!config.panel_token) {
+    anotarChequeo("falta el token del panel");
+    return;
+  }
+  if (estadoPuente.estado !== "conectado") {
+    anotarChequeo(`WhatsApp ${estadoPuente.estado}`);
     return;
   }
   sincronizando = true;
@@ -380,15 +397,18 @@ const sincronizarPedidos = async () => {
       }
     );
     if (respuesta.status === 404) {
+      anotarChequeo("HTTP 404: falta el endpoint en el panel");
       anotar("El panel aún no tiene el endpoint de pedidos WhatsApp.");
       return;
     }
     if (!respuesta.ok) {
+      anotarChequeo(`HTTP ${respuesta.status}`);
       anotar(`No pude leer pedidos web: HTTP ${respuesta.status}`);
       return;
     }
     const datos = await respuesta.json().catch(() => ({}));
     const pedidos = Array.isArray(datos.pedidos) ? datos.pedidos : [];
+    anotarChequeo(`ok: ${pedidos.length} pedido(s)`);
     for (const pedido of pedidos.slice(0, 10)) {
       const telefono = normalizarTelefono(pedido.telefono);
       if (!telefono) {
@@ -413,6 +433,7 @@ const sincronizarPedidos = async () => {
     }
   } catch (e) {
     const detalle = String(e.message || e).slice(0, 300);
+    anotarChequeo(`error: ${detalle}`);
     registrarError(`No pude consultar pedidos web: ${detalle}`);
     anotar(`No pude consultar pedidos web: ${detalle}`);
   } finally {
@@ -485,6 +506,7 @@ app.get("/api/estado", protegido, (req, res) => {
     usuario: estadoPuente.usuario,
     logs: estadoPuente.logs.slice(-30),
     errores: erroresRecientes,
+    ultimo_chequeo: ultimoChequeo,
     config: {
       panel_url: config.panel_url,
       mensaje: config.mensaje,
@@ -500,6 +522,44 @@ app.get("/api/estado", protegido, (req, res) => {
 
 app.get("/health", (req, res) => {
   res.type("text/plain").send("ok");
+});
+
+app.get("/api/diagnostico", protegido, async (req, res) => {
+  const base = String(config.panel_url || "").replace(/\/+$/, "");
+  if (!base || !config.panel_token) {
+    res.status(400).json({
+      error: "Falta la URL del panel o el token.",
+      estado: estadoPuente.estado,
+    });
+    return;
+  }
+  const leer = async (ruta) => {
+    try {
+      const respuesta = await fetch(`${base}${ruta}`, {
+        headers: {
+          Authorization: `Bearer ${config.panel_token}`,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(20000),
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      return { status: respuesta.status, datos };
+    } catch (e) {
+      return { status: 0, error: String(e.message || e) };
+    }
+  };
+  const [pendientes, errores] = await Promise.all([
+    leer("/api/web/whatsapp-pendientes"),
+    leer("/api/web/whatsapp-errores"),
+  ]);
+  res.json({
+    estado: estadoPuente.estado,
+    panel_url: base,
+    tiene_token: Boolean(config.panel_token),
+    ultimo_chequeo: ultimoChequeo,
+    pendientes,
+    errores,
+  });
 });
 
 app.get("/api/branding", (req, res) => {
