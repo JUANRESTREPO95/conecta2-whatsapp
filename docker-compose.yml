@@ -2,10 +2,16 @@ services:
   whatsapp:
     build: .
     restart: unless-stopped
-    ports:
-      - "8080:8080"
+    # En Coolify/Traefik el acceso va por dominio al puerto 8080 del
+    # contenedor. No se publica un puerto del host para evitar conflictos
+    # como "Bind for 0.0.0.0:8080 failed: port is already allocated".
+    expose:
+      - "8080"
+    # Para acceso directo sin proxy, descomenta y usa un puerto libre:
+    # ports:
+    #   - "18080:8080"
     environment:
-      WH_PASSWORD: "cambiar123"
+      WH_PASSWORD: "${WH_PASSWORD:-cambiar123}"
     volumes:
       - whatsapp-datos:/data
 

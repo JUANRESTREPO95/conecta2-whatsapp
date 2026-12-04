@@ -14,7 +14,7 @@ empresa.
 
 | Variable | Para qué | Por defecto |
 |---|---|---|
-| `WH_PASSWORD` | Clave para entrar al panel de este contenedor | `cambiar123` |
+| `WH_PASSWORD` | Clave para entrar al panel de este contenedor. Defínela en Coolify o en `.env`. | `cambiar123` si no se define |
 | `PORT` | Puerto del panel | `8080` |
 | `DATA_DIR` | Datos persistentes (sesión y configuración) | `/data` |
 
@@ -67,9 +67,28 @@ docker run -d --name conecta2-whatsapp \
   conecta2-whatsapp
 ```
 
-En Coolify: nueva aplicación desde el repo, build pack **Dockerfile**,
-puerto **8080**, volumen persistente en **/data** y variable
-**WH_PASSWORD**.
+En Coolify: nueva aplicación desde el repo, build pack **Docker Compose**
+(el `Dockerfile` se usa para construir la imagen), puerto **8080**, volumen
+persistente en **/data** y variable **WH_PASSWORD**.
+
+### Coolify
+
+El `docker-compose.yml` **no publica un puerto del host**: usa
+`expose: 8080` y Coolify/Traefik enruta el dominio del panel al puerto 8080
+del contenedor. Así se evita el error
+`Bind for 0.0.0.0:8080 failed: port is already allocated` cuando otro
+servicio ya usa el 8080 en el servidor.
+
+- Define `WH_PASSWORD` en las variables de entorno de Coolify.
+- Configura el dominio del panel y el puerto **8080** del servicio
+  `whatsapp`.
+- Si necesitas acceso directo sin proxy, descomenta el bloque `ports` del
+  compose y usa un puerto libre (por ejemplo `18080:8080`).
+
+En la configuración del panel, la URL y el token deben apuntar al panel que
+va a consumir los avisos. Por ejemplo, para Kalipso: URL
+`https://kalipsogol.col.lt` y el `WHATSAPP_TOKEN` de Kalipso. No uses nombres
+internos de Docker si el panel está en otro servidor.
 
 ## Seguridad
 
